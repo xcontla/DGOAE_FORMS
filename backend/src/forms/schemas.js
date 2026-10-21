@@ -32,7 +32,7 @@ export const formInputSchema = z.object({
 
 export const submissionInputSchema = z.object({
   answers: z.record(z.string(), z.union([z.string(), z.array(z.string())])),
-  captchaToken: z.string().max(4000).optional(),
+  captchaToken: z.string().max(4000).nullish(),
 });
 
 /** Asigna un id estable a las preguntas que aún no lo tienen. */

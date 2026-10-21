@@ -219,7 +219,7 @@ describe("respuestas públicas", () => {
     captchaResult = false;
     await post({ answers: { [ids[0]]: "Ana" } }).expect(400);
     captchaResult = true;
-    await post({ answers: { [ids[0]]: "Ana" } }).expect(201);
+    await post({ answers: { [ids[0]]: "Ana" }, captchaToken: null }).expect(201);
 
     const stored = await Submission.findOne().lean();
     assert.equal(stored.encrypted, false);

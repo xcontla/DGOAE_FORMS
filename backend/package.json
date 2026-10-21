@@ -14,7 +14,8 @@
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
     "migrate": "node scripts/migrate-v2.js",
     "allowlist": "node scripts/allowlist.js",
-    "genkey": "node -e \"console.log(require('node:crypto').randomBytes(32).toString('base64'))\""
+    "genkey": "node -e \"console.log(require('node:crypto').randomBytes(32).toString('base64'))\"",
+    "sandbox": "node scripts/sandbox.js"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
