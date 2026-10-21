@@ -1,34 +1,46 @@
 {
-  "name": "backend",
-  "homepage": "forms",
-  "version": "1.0.0",
-  "description": "",
+  "name": "dgoae-forms-backend",
+  "version": "2.0.0",
+  "private": true,
+  "description": "API de DGOAE Forms",
   "type": "module",
-  "main": "appback.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "nodemon appback.js"
+  "main": "src/server.js",
+  "engines": {
+    "node": ">=24.2"
   },
-  "author": "",
-  "license": "ISC",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
+    "migrate": "node scripts/migrate-v2.js",
+    "allowlist": "node scripts/allowlist.js",
+    "genkey": "node -e \"console.log(require('node:crypto').randomBytes(32).toString('base64'))\""
+  },
   "dependencies": {
-    "axios": "^1.6.8",
-    "backend": "file:",
-    "body-parser": "^1.20.2",
-    "cors": "^2.8.5",
-    "crypto-js": "^4.1.1",
-    "dotenv": "^16.0.3",
-    "express": "^4.19.2",
-    "has-proto": "^1.0.3",
-    "has-symbols": "^1.0.3",
-    "helmet": "^7.0.0",
-    "mongoose": "^6.9.3",
-    "pm2": "^5.3.0",
-    "react-jwt": "^1.2.0",
-    "react-qr-code": "^2.0.12",
-    "save": "^2.4.0"
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "crypto-js": "^4.2.0",
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.1",
+    "helmet": "^8.3.0",
+    "jose": "^6.2.13",
+    "mongoose": "^9.11.2",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "nodemon": "^3.1.0"
+    "mongodb-memory-server": "^11.3.0",
+    "pino-pretty": "^13.2.0",
+    "supertest": "^7.3.1"
+  },
+  "overrides": {
+    "uuid": "^14.0.3"
+  },
+  "config": {
+    "mongodbMemoryServer": {
+      "version": "6.0.6"
+    }
   }
 }

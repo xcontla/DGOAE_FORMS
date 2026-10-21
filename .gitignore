@@ -1,2 +1,5 @@
-backend/node_modules/
-dgoae_forms/node_modules/
+node_modules/
+.env
+.env.*
+!.env.example
+backend/files/
