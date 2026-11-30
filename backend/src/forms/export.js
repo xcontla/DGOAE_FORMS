@@ -1,22 +1,42 @@
 import ExcelJS from "exceljs";
+import { formatAnswer, isQuestion } from "./logic.js";
 
 const answerKey = (a) => (a.questionId ? `id:${a.questionId}` : `text:${a.question}`);
+const gridKey = (key, row) => `${key}|${row}`;
+const isGridValue = (v) => v != null && typeof v === "object" && !Array.isArray(v);
 
 /**
  * Columnas de la tabla de respuestas: primero las preguntas actuales y luego
  * las que ya no existen pero tienen respuestas (p. ej. preguntas borradas).
+ * Las cuadrículas llevan una columna por fila: "Pregunta [fila]".
  */
 export function buildColumns(questions, submissions) {
-  const columns = questions.map((q) => ({ key: `id:${q.id}`, header: q.questionText }));
-  const known = new Set(columns.map((c) => c.key));
-  const textToKey = new Map(questions.map((q) => [q.questionText, `id:${q.id}`]));
+  const columns = [];
+  const known = new Set();
+  const add = (key, header) => {
+    if (known.has(key)) return;
+    known.add(key);
+    columns.push({ key, header });
+  };
+
+  const current = (questions ?? []).filter(isQuestion);
+  for (const q of current) {
+    if (q.questionType === "grid") {
+      for (const r of q.rows ?? []) add(gridKey(`id:${q.id}`, r.text), `${q.questionText} [${r.text}]`);
+    } else {
+      add(`id:${q.id}`, q.questionText);
+    }
+  }
+  const textToKey = new Map(current.map((q) => [q.questionText, `id:${q.id}`]));
 
   for (const s of submissions) {
     for (const a of s.answers) {
-      const key = answerKey(a);
-      if (known.has(key) || (!a.questionId && textToKey.has(a.question))) continue;
-      known.add(key);
-      columns.push({ key, header: a.question });
+      const key = !a.questionId && textToKey.has(a.question) ? textToKey.get(a.question) : answerKey(a);
+      if (isGridValue(a.value)) {
+        for (const row of Object.keys(a.value)) add(gridKey(key, row), `${a.question} [${row}]`);
+      } else if (!known.has(key) && !current.some((q) => q.questionType === "grid" && `id:${q.id}` === key)) {
+        add(key, a.question);
+      }
     }
   }
   return { columns, textToKey };
@@ -27,7 +47,11 @@ export function rowValues(submission, textToKey) {
   const row = {};
   for (const a of submission.answers) {
     const key = !a.questionId && textToKey.has(a.question) ? textToKey.get(a.question) : answerKey(a);
-    row[key] = Array.isArray(a.value) ? a.value.join(", ") : a.value;
+    if (isGridValue(a.value)) {
+      for (const [r, col] of Object.entries(a.value)) row[gridKey(key, r)] = col;
+    } else {
+      row[key] = formatAnswer(a.value);
+    }
   }
   return row;
 }

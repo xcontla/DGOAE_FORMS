@@ -119,7 +119,11 @@ export default function ResponsesTab({ data, error }) {
                     <strong>
                       {ci + 1}. {c.header}:
                     </strong>{" "}
-                    {s.values[c.key] || <em style={{ color: "#9aa0a6" }}>Sin respuesta</em>}
+                    {s.values[c.key] || (
+                      <Typography component="em" color="text.secondary">
+                        Sin respuesta
+                      </Typography>
+                    )}
                   </Typography>
                 ))}
               </Paper>

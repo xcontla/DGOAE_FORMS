@@ -1,19 +1,38 @@
 import { Router } from "express";
 import rateLimit from "express-rate-limit";
 import Form from "../models/Form.js";
+import Image from "../models/Image.js";
 import Submission from "../models/Submission.js";
 import { badRequest, forbidden, notFound } from "../lib/errors.js";
 import { submissionInputSchema } from "../forms/schemas.js";
 import { sealAnswers, validateAnswers } from "../forms/answers.js";
 
+const PUBLIC_FIELDS = [
+  "description",
+  "image",
+  "allowOther",
+  "branching",
+  "goTo",
+  "scaleMin",
+  "scaleMax",
+  "minLabel",
+  "maxLabel",
+  "rows",
+];
+const USES_OPTIONS = new Set(["radio", "checkbox", "dropdown", "grid"]);
+
 // Lo que ve quien responde: sin claves de respuesta ni estado del editor.
-const publicQuestion = (q) => ({
-  id: q.id,
-  questionText: q.questionText,
-  questionType: q.questionType,
-  options: q.questionType === "text" ? [] : q.options,
-  required: Boolean(q.required),
-});
+const publicQuestion = (q) => {
+  const out = {
+    id: q.id,
+    questionText: q.questionText,
+    questionType: q.questionType ?? "text",
+    options: USES_OPTIONS.has(q.questionType) ? q.options ?? [] : [],
+    required: Boolean(q.required),
+  };
+  for (const field of PUBLIC_FIELDS) if (q[field] !== undefined) out[field] = q[field];
+  return out;
+};
 
 export default function publicRoutes({ config, verifyCaptcha }) {
   const router = Router();
@@ -46,6 +65,18 @@ export default function publicRoutes({ config, verifyCaptcha }) {
         questions: form.questions.map(publicQuestion),
       },
     });
+  });
+
+  // Imágenes de preguntas y opciones. Son públicas como el formulario mismo.
+  router.get("/images/:imageId", async (req, res) => {
+    if (!/^[A-Za-z0-9-]{1,64}$/.test(req.params.imageId)) throw notFound("Imagen no encontrada");
+    const image = await Image.findById(req.params.imageId, { data: 1, contentType: 1 });
+    if (!image) throw notFound("Imagen no encontrada");
+    res
+      .type(image.contentType)
+      .set("Cache-Control", "public, max-age=31536000, immutable")
+      .set("Content-Security-Policy", "default-src 'none'")
+      .send(image.data);
   });
 
   router.post("/forms/:publicId/responses", submitLimiter, async (req, res) => {

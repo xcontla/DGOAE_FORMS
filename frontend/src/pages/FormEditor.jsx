@@ -11,6 +11,10 @@ import { Loading, Message } from "../components/Status.jsx";
 import QuestionsTab from "../editor/QuestionsTab.jsx";
 import ResponsesTab from "../editor/ResponsesTab.jsx";
 import SummaryTab from "../editor/SummaryTab.jsx";
+import { Main } from "../components/Page.jsx";
+import { usePageTitle } from "../hooks/usePageTitle.js";
+
+const TAB_NAMES = ["Editar", "Respuestas", "Resumen"];
 
 export default function FormEditor() {
   const { id } = useParams();
@@ -19,6 +23,7 @@ export default function FormEditor() {
   const [responses, setResponses] = useState({ data: null, error: null });
   const [tab, setTab] = useState(0);
   const [sharing, setSharing] = useState(false);
+  usePageTitle(form ? `${TAB_NAMES[tab]}: ${form.name}` : "Editor");
 
   useEffect(() => {
     formsApi
@@ -44,9 +49,9 @@ export default function FormEditor() {
     return (
       <>
         <AppHeader />
-        <Box sx={{ flex: 1, px: 2 }}>
+        <Main sx={{ px: 2 }}>
           <Message title={title} />
-        </Box>
+        </Main>
         <Footer />
       </>
     );
@@ -73,7 +78,7 @@ export default function FormEditor() {
       {!form ? (
         <Loading />
       ) : (
-        <>
+        <Main>
           <Paper square sx={{ borderBottom: 1, borderColor: "divider" }}>
             <Tabs value={tab} onChange={(_, v) => setTab(v)} centered textColor="primary" indicatorColor="primary">
               <Tab label="Edita Preguntas" />
@@ -92,7 +97,7 @@ export default function FormEditor() {
           {tab === 1 && <ResponsesTab data={responses.data} error={responses.error} />}
           {tab === 2 && <SummaryTab data={responses.data} error={responses.error} />}
           <ShareDialog form={sharing ? form : null} onClose={() => setSharing(false)} />
-        </>
+        </Main>
       )}
       <Footer />
     </>

@@ -17,7 +17,7 @@ export default function AppHeader({ children, actions }) {
           component={RouterLink}
           to="/"
           sx={{ alignItems: "center", color: "inherit", textDecoration: "none" }}
-          title="Regresar a inicio"
+          aria-label="DGOAE Formularios: ir al inicio"
         >
           <Box component="img" src={images.logoDGOAE} alt="DGOAE" sx={{ width: 90 }} />
           <Typography sx={{ fontSize: 22, color: "text.secondary", display: { xs: "none", sm: "block" } }}>

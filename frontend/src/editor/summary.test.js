@@ -26,4 +26,41 @@ describe("summarize", () => {
     const [color] = summarize(questions, [{ answers: [{ questionId: "q1", value: "Verde" }] }]);
     expect(color.data).toContainEqual({ option: "Verde", count: 1 });
   });
+
+  test("agrupa «Otro», cuenta escalas y cuadrículas, ignora secciones", () => {
+    const items = [
+      { id: "s", questionText: "Sección", questionType: "section", options: [] },
+      { id: "r", questionText: "Color", questionType: "radio", allowOther: true, options: [{ optionText: "Rojo" }] },
+      { id: "e", questionText: "Escala", questionType: "scale", scaleMin: 1, scaleMax: 3, options: [] },
+      {
+        id: "g",
+        questionText: "Opina",
+        questionType: "grid",
+        rows: [{ text: "Clases" }, { text: "Tutorías" }],
+        options: [{ optionText: "Bien" }, { optionText: "Mal" }],
+      },
+    ];
+    const submissions = [
+      { answers: [{ questionId: "r", value: "Verde" }, { questionId: "e", value: "3" }, { questionId: "g", value: { Clases: "Bien", Tutorías: "Mal" } }] },
+      { answers: [{ questionId: "r", value: "Morado" }, { questionId: "e", value: "3" }, { questionId: "g", value: { Clases: "Bien" } }] },
+    ];
+    const [color, escala, grid] = summarize(items, submissions);
+    expect(color.data).toEqual([
+      { option: "Rojo", count: 0 },
+      { option: "Otro (texto libre)", count: 2 },
+    ]);
+    expect(escala.data).toEqual([
+      { option: "1", count: 0 },
+      { option: "2", count: 0 },
+      { option: "3", count: 2 },
+    ]);
+    expect(grid).toMatchObject({
+      kind: "grid",
+      answered: 2,
+      rows: [
+        { row: "Clases", counts: { Bien: 2, Mal: 0 } },
+        { row: "Tutorías", counts: { Bien: 0, Mal: 1 } },
+      ],
+    });
+  });
 });

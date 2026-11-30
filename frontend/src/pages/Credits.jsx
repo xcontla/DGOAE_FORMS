@@ -1,6 +1,8 @@
 import { Container, Divider, Typography } from "@mui/material";
 import PublicNav from "../components/PublicNav.jsx";
 import Footer from "../components/Footer.jsx";
+import { usePageTitle } from "../hooks/usePageTitle.js";
+import { MAIN_ID } from "../lib/a11y.js";
 
 // [área, cargo, nombres]
 const CREDITS = [
@@ -15,10 +17,17 @@ const CREDITS = [
 ];
 
 export default function Credits() {
+  usePageTitle("Créditos");
   return (
     <>
       <PublicNav />
-      <Container maxWidth="md" sx={{ flex: 1, py: 6, textAlign: "center" }}>
+      <Container
+        component="main"
+        id={MAIN_ID}
+        tabIndex={-1}
+        maxWidth="md"
+        sx={{ flex: 1, py: 6, textAlign: "center", outline: "none" }}
+      >
         <Typography variant="h4" component="h1" color="primary" sx={{ mb: 4, fontWeight: 600 }}>
           Universidad Nacional Autónoma de México
         </Typography>

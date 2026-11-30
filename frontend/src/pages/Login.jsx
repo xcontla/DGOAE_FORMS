@@ -6,6 +6,8 @@ import SearchIcon from "@mui/icons-material/Search";
 import { useSession } from "../auth/SessionProvider.jsx";
 import PrivacyNotice from "../components/PrivacyNotice.jsx";
 import Footer from "../components/Footer.jsx";
+import { usePageTitle } from "../hooks/usePageTitle.js";
+import { MAIN_ID } from "../lib/a11y.js";
 import { images } from "../lib/assets.js";
 
 const shadow = "0 0 2px #283135, 0 0 5px #283135";
@@ -37,11 +39,17 @@ export default function Login() {
     if (id) navigate(`/responseform/${id}`);
   };
 
+  usePageTitle("Iniciar sesión");
+
   return (
     <>
       <Box
+        component="main"
+        id={MAIN_ID}
+        tabIndex={-1}
         sx={{
           flex: 1,
+          outline: "none",
           backgroundImage: `url(${images.loginBackground})`,
           backgroundSize: "cover",
           backgroundPosition: "center",

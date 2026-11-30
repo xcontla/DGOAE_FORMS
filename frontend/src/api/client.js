@@ -48,7 +48,21 @@ export const formsApi = {
   setEnabled: (id, enabled) => api(`/forms/${id}/status`, { method: "PATCH", body: { enabled } }),
   responses: (id) => api(`/forms/${id}/responses`),
   downloadExcel: (id, name) => download(`/forms/${id}/responses.xlsx`, `${name || "respuestas"}.xlsx`),
+  uploadImage: async (id, file) => {
+    const res = await fetch(`${API_URL}/forms/${id}/images`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "X-Requested-With": "dgoae-forms", "Content-Type": file.type || "application/octet-stream" },
+      body: file,
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new ApiError(res.status, data?.error ?? "No se pudo subir la imagen");
+    return data.image;
+  },
 };
+
+/** URL pública de una imagen de pregunta u opción. */
+export const imageUrl = (imageId) => `${API_URL}/public/images/${imageId}`;
 
 export const publicApi = {
   getForm: (publicId) => api(`/public/forms/${publicId}`),

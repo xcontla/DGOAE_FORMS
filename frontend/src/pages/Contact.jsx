@@ -1,6 +1,8 @@
 import { Container, Link, Paper, Stack, Typography } from "@mui/material";
 import PublicNav from "../components/PublicNav.jsx";
 import Footer from "../components/Footer.jsx";
+import { usePageTitle } from "../hooks/usePageTitle.js";
+import { MAIN_ID } from "../lib/a11y.js";
 
 const CONTACTS = [
   {
@@ -18,10 +20,11 @@ const CONTACTS = [
 ];
 
 export default function Contact() {
+  usePageTitle("Contacto");
   return (
     <>
       <PublicNav />
-      <Container sx={{ flex: 1, py: 6 }}>
+      <Container component="main" id={MAIN_ID} tabIndex={-1} sx={{ flex: 1, py: 6, outline: "none" }}>
         <Typography variant="h4" component="h1" align="center" sx={{ color: "#1e40af", mb: 4 }}>
           Contacto
         </Typography>

@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router";
 import { useSession } from "./auth/SessionProvider.jsx";
 import { FeedbackProvider } from "./components/Feedback.jsx";
 import { Loading } from "./components/Status.jsx";
+import { SkipLink } from "./components/Page.jsx";
 import Login from "./pages/Login.jsx";
 import ResponseForm from "./pages/ResponseForm.jsx";
 import Submitted from "./pages/Submitted.jsx";
@@ -26,6 +27,7 @@ function Private({ children }) {
 export default function App() {
   return (
     <FeedbackProvider>
+      <SkipLink />
       <Routes>
         {/* Públicas: disponibles con o sin sesión. */}
         <Route path="/responseform/:global_id" element={<ResponseForm />} />

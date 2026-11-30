@@ -1,10 +1,13 @@
 import { Box, Container, Paper, Stack, Typography } from "@mui/material";
 import { images } from "../lib/assets.js";
+import { Main } from "./Page.jsx";
+import { usePageTitle } from "../hooks/usePageTitle.js";
 
 /** Marco común para responder y para la vista previa: logos, título y descripción. */
-export default function FormShell({ name, description, children }) {
+export default function FormShell({ name, description, pageTitle = name, children }) {
+  usePageTitle(pageTitle);
   return (
-    <Box sx={{ flex: 1, py: 3 }}>
+    <Main sx={{ py: 3 }}>
       <Container maxWidth="md">
         <Stack direction="row" sx={{ justifyContent: "space-between", alignItems: "center", mb: 2, gap: 2 }}>
           <Box component="img" src={images.unamFull} alt="UNAM" sx={{ width: { xs: "45%", sm: 320 } }} />
@@ -22,6 +25,6 @@ export default function FormShell({ name, description, children }) {
         </Paper>
         <Stack spacing={2}>{children}</Stack>
       </Container>
-    </Box>
+    </Main>
   );
 }

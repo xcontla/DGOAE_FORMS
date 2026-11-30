@@ -1,33 +1,55 @@
 import { badRequest } from "../lib/errors.js";
 import { decrypt, encrypt } from "../lib/crypto.js";
 import { MAX_TEXT_ANSWER } from "./schemas.js";
+import { OTHER_VALUE, formatError, isMissing, isQuestion, visibleQuestions } from "./logic.js";
 
-const isEmpty = (value) => (Array.isArray(value) ? value.length === 0 : value === "");
+const MAX_SHORT_ANSWER = 1000;
+
+const asText = (raw) => (raw === undefined ? "" : String(Array.isArray(raw) ? raw[0] ?? "" : raw).trim());
 
 function normalizeValue(question, raw) {
   const options = new Set((question.options ?? []).map((o) => o.optionText));
+  const label = question.questionText;
+  const invalid = () => badRequest(`Opción inválida en "${label}"`);
+  const checkOther = (v) => {
+    if (options.has(v)) return;
+    if (!question.allowOther || v === OTHER_VALUE || v.length > MAX_SHORT_ANSWER) throw invalid();
+  };
 
   switch (question.questionType) {
     case "checkbox": {
-      const list = raw === undefined ? [] : Array.isArray(raw) ? raw : [raw];
+      const list = raw === undefined ? [] : Array.isArray(raw) ? raw : typeof raw === "object" ? [] : [raw];
       const values = [...new Set(list.map((v) => String(v).trim()).filter(Boolean))];
-      if (values.some((v) => !options.has(v))) {
-        throw badRequest(`Opción inválida en "${question.questionText}"`);
-      }
+      values.forEach(checkOther);
       return values;
     }
     case "radio": {
-      const value = raw === undefined ? "" : String(Array.isArray(raw) ? raw[0] ?? "" : raw).trim();
-      if (value && !options.has(value)) {
-        throw badRequest(`Opción inválida en "${question.questionText}"`);
+      const value = asText(raw);
+      if (value) checkOther(value);
+      return value;
+    }
+    case "dropdown": {
+      const value = asText(raw);
+      if (value && !options.has(value)) throw invalid();
+      return value;
+    }
+    case "grid": {
+      if (raw === undefined) return {};
+      if (typeof raw !== "object" || Array.isArray(raw)) throw invalid();
+      const rows = new Set((question.rows ?? []).map((r) => r.text));
+      const value = {};
+      for (const [row, col] of Object.entries(raw)) {
+        if (!rows.has(row) || !options.has(col)) throw invalid();
+        value[row] = col;
       }
       return value;
     }
     default: {
       const value = raw === undefined ? "" : String(Array.isArray(raw) ? raw.join(", ") : raw).trim();
-      if (value.length > MAX_TEXT_ANSWER) {
-        throw badRequest(`La respuesta a "${question.questionText}" es demasiado larga`);
-      }
+      const max = question.questionType === "text" ? MAX_TEXT_ANSWER : MAX_SHORT_ANSWER;
+      if (value.length > max) throw badRequest(`La respuesta a "${label}" es demasiado larga`);
+      const error = formatError(question, value);
+      if (error) throw badRequest(`"${label}": ${error}`);
       return value;
     }
   }
@@ -35,15 +57,24 @@ function normalizeValue(question, raw) {
 
 /**
  * Valida las respuestas recibidas ({ [questionId]: valor }) contra las
- * preguntas del formulario. Ignora ids desconocidos y exige las obligatorias.
+ * preguntas del formulario. Solo cuenta las preguntas de las secciones por
+ * las que pasó quien responde (según los saltos); ignora las demás y los ids
+ * desconocidos, y exige las obligatorias.
  */
-export function validateAnswers(questions, input) {
+export function validateAnswers(items, input) {
   const missing = [];
-  const answers = questions.map((question) => {
-    const value = normalizeValue(question, input[question.id]);
-    if (question.required && isEmpty(value)) missing.push(question.questionText);
-    return { questionId: question.id, question: question.questionText, value };
-  });
+  const answers = [];
+  // El recorrido se calcula con los valores ya normalizados para que un valor
+  // inválido no pueda desviar los saltos.
+  const normalized = {};
+  for (const question of items.filter(isQuestion)) {
+    normalized[question.id] = normalizeValue(question, input[question.id]);
+  }
+  for (const question of visibleQuestions(items, normalized)) {
+    const value = normalized[question.id];
+    if (isMissing(question, value)) missing.push(question.questionText);
+    answers.push({ questionId: question.id, question: question.questionText, value });
+  }
 
   if (missing.length > 0) {
     throw badRequest(`Faltan respuestas obligatorias: ${missing.join(", ")}`);

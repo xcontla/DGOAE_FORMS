@@ -1,31 +1,12 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
-import { SortableContext, arrayMove, sortableKeyboardCoordinates, verticalListSortingStrategy } from "@dnd-kit/sortable";
-import { Alert, Box, Button, Container, FormControlLabel, InputBase, Paper, Stack, Switch, Tooltip } from "@mui/material";
-import SaveIcon from "@mui/icons-material/Save";
-import DeleteIcon from "@mui/icons-material/Delete";
-import AddCircleOutlineIcon from "@mui/icons-material/AddCircleOutlineOutlined";
-import PublishIcon from "@mui/icons-material/Publish";
-import UnpublishedIcon from "@mui/icons-material/Unpublished";
+import { Alert, Box, Container, Stack } from "@mui/material";
 import { formsApi } from "../api/client.js";
 import { useFeedback } from "../components/Feedback.jsx";
-import QuestionCard from "./QuestionCard.jsx";
-
-const newQuestion = () => ({
-  id: crypto.randomUUID(),
-  questionText: "",
-  questionType: "radio",
-  options: [{ optionText: "Opción 1" }],
-  required: false,
-});
-
-const toPayload = (draft) => ({
-  name: draft.name,
-  description: draft.description,
-  isEncrypted: draft.isEncrypted,
-  questions: draft.questions,
-});
+import FormDetailsCard from "./FormDetailsCard.jsx";
+import ItemList from "./ItemList.jsx";
+import { AddToolbar, FormActions } from "./EditorActions.jsx";
+import { describeItems, insertAfter, missingAlt, newQuestion, newSection, toPayload } from "./items.js";
 
 export default function QuestionsTab({ form, responseCount, onSaved }) {
   const navigate = useNavigate();
@@ -40,37 +21,23 @@ export default function QuestionsTab({ form, responseCount, onSaved }) {
   const [busy, setBusy] = useState(false);
 
   const locked = form.enabled; // publicado: no se puede editar
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
+  const setItems = (fn) => setDraft((d) => ({ ...d, questions: fn(d.questions) }));
+  const info = useMemo(() => describeItems(draft.questions), [draft.questions]);
 
-  const setQuestions = (fn) => setDraft((d) => ({ ...d, questions: fn(d.questions) }));
-
-  const onDragEnd = ({ active, over }) => {
-    if (!over || active.id === over.id) return;
-    setQuestions((qs) =>
-      arrayMove(
-        qs,
-        qs.findIndex((q) => q.id === active.id),
-        qs.findIndex((q) => q.id === over.id),
-      ),
-    );
+  const add = (item) => {
+    setItems((qs) => insertAfter(qs, openId, item));
+    setOpenId(item.id);
   };
-
-  const addQuestion = () => {
-    const q = newQuestion();
-    setQuestions((qs) => [...qs, q]);
-    setOpenId(q.id);
+  const copy = (q) => {
+    const item = { ...structuredClone(q), id: crypto.randomUUID() };
+    setItems((qs) => insertAfter(qs, q.id, item));
+    setOpenId(item.id);
   };
-
-  const copyQuestion = (q) => {
-    const copy = { ...structuredClone(q), id: crypto.randomUUID() };
-    setQuestions((qs) => {
-      const i = qs.findIndex((x) => x.id === q.id);
-      return [...qs.slice(0, i + 1), copy, ...qs.slice(i + 1)];
-    });
-    setOpenId(copy.id);
+  // Al borrar, se abre el elemento anterior para que el foco no se pierda.
+  const remove = (id) => {
+    const i = draft.questions.findIndex((x) => x.id === id);
+    setItems((qs) => qs.filter((x) => x.id !== id));
+    setOpenId(draft.questions[i - 1]?.id ?? draft.questions[i + 1]?.id ?? null);
   };
 
   async function run(action, successMessage) {
@@ -93,12 +60,19 @@ export default function QuestionsTab({ form, responseCount, onSaved }) {
       navigate(`/saveform/${form.id}`);
     });
 
-  const publish = () =>
-    run(async () => {
+  const publish = () => {
+    const bad = missingAlt(draft.questions);
+    if (bad) {
+      setOpenId(bad.id);
+      notify("Antes de publicar, escribe el texto alternativo de todas las imágenes.", "error");
+      return;
+    }
+    return run(async () => {
       const { form: saved } = await formsApi.save(form.id, toPayload(draft));
       const { form: published } = await formsApi.setEnabled(form.id, true);
       onSaved({ ...saved, ...published });
     }, "Formulario publicado. Ya puede recibir respuestas.");
+  };
 
   const unpublish = async () => {
     if (!(await confirm("¿Deshabilitar el formulario?", "Dejará de recibir respuestas hasta que lo publiques de nuevo.")))
@@ -109,7 +83,7 @@ export default function QuestionsTab({ form, responseCount, onSaved }) {
     }, "El formulario ya no recibe respuestas.");
   };
 
-  const remove = async () => {
+  const removeForm = async () => {
     const ok = await confirm("¿Quieres borrar el formulario?", "Esta acción no se puede deshacer.", {
       confirmText: "Borrar",
       danger: true,
@@ -129,102 +103,32 @@ export default function QuestionsTab({ form, responseCount, onSaved }) {
             El formulario está publicado. Para editarlo, primero deshabilítalo.
           </Alert>
         )}
-
-        <Paper sx={{ p: 3, borderTop: 8, borderColor: "primary.main", mb: 2 }}>
-          <InputBase
-            value={draft.name}
-            onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
-            placeholder="Documento Sin Título"
-            fullWidth
-            disabled={locked}
-            sx={{ fontSize: 30, fontWeight: 500 }}
-            inputProps={{ "aria-label": "Título del formulario", maxLength: 300 }}
-          />
-          <InputBase
-            value={draft.description}
-            onChange={(e) => setDraft((d) => ({ ...d, description: e.target.value }))}
-            placeholder="Descripción del formulario"
-            fullWidth
-            multiline
-            disabled={locked}
-            sx={{ fontSize: 14, mt: 1 }}
-            inputProps={{ "aria-label": "Descripción del formulario", maxLength: 5000 }}
-          />
-          <FormControlLabel
-            sx={{ mt: 1, ml: 0 }}
-            labelPlacement="start"
-            label="El formulario contiene datos sensibles (cifrar respuestas)"
-            disabled={locked}
-            control={
-              <Switch
-                checked={draft.isEncrypted}
-                onChange={(e) => setDraft((d) => ({ ...d, isEncrypted: e.target.checked }))}
-              />
-            }
-          />
-        </Paper>
-
+        <FormDetailsCard draft={draft} setDraft={setDraft} disabled={locked} />
         <Stack direction="row" spacing={2} sx={{ alignItems: "flex-start" }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
-              <SortableContext items={draft.questions.map((q) => q.id)} strategy={verticalListSortingStrategy}>
-                <Stack spacing={2}>
-                  {draft.questions.map((q, i) => (
-                    <QuestionCard
-                      key={q.id}
-                      question={q}
-                      index={i}
-                      open={openId === q.id && !locked}
-                      disabled={locked}
-                      canDelete={draft.questions.length > 1}
-                      onOpen={() => setOpenId(q.id)}
-                      onChange={(updated) => setQuestions((qs) => qs.map((x) => (x.id === q.id ? updated : x)))}
-                      onCopy={() => copyQuestion(q)}
-                      onDelete={() => setQuestions((qs) => qs.filter((x) => x.id !== q.id))}
-                    />
-                  ))}
-                </Stack>
-              </SortableContext>
-            </DndContext>
+            <ItemList
+              items={draft.questions}
+              setItems={setItems}
+              info={info}
+              formId={form.id}
+              openId={openId}
+              locked={locked}
+              setOpenId={setOpenId}
+              onCopy={copy}
+              onRemove={remove}
+            />
           </Box>
-          {!locked && (
-            <Paper sx={{ position: "sticky", top: 96 }}>
-              <Tooltip title="Agrega nueva pregunta" placement="left">
-                <Button onClick={addQuestion} sx={{ minWidth: 0, p: 1 }} aria-label="Agrega nueva pregunta">
-                  <AddCircleOutlineIcon />
-                </Button>
-              </Tooltip>
-            </Paper>
-          )}
+          {!locked && <AddToolbar onAddQuestion={() => add(newQuestion())} onAddSection={() => add(newSection())} />}
         </Stack>
-
-        <Stack direction={{ xs: "column", sm: "row" }} spacing={2} sx={{ justifyContent: "space-between", mt: 4 }}>
-          <Button variant="contained" size="large" startIcon={<SaveIcon />} onClick={save} disabled={busy || locked}>
-            Guardar formulario
-          </Button>
-          {locked ? (
-            <Button variant="outlined" startIcon={<UnpublishedIcon />} onClick={unpublish} disabled={busy}>
-              Deshabilitar formulario
-            </Button>
-          ) : (
-            <Button variant="outlined" color="secondary" startIcon={<PublishIcon />} onClick={publish} disabled={busy}>
-              Guardar y publicar
-            </Button>
-          )}
-          <Tooltip title={responseCount > 0 ? "No se puede borrar un formulario con respuestas" : ""}>
-            <span>
-              <Button
-                variant="contained"
-                color="error"
-                startIcon={<DeleteIcon />}
-                onClick={remove}
-                disabled={busy || locked || responseCount > 0}
-              >
-                Borrar Formulario
-              </Button>
-            </span>
-          </Tooltip>
-        </Stack>
+        <FormActions
+          busy={busy}
+          locked={locked}
+          responseCount={responseCount}
+          onSave={save}
+          onPublish={publish}
+          onUnpublish={unpublish}
+          onRemove={removeForm}
+        />
       </Container>
     </Box>
   );

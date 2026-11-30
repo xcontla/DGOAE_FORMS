@@ -1,9 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { Router } from "express";
+import express, { Router } from "express";
 import { z } from "zod";
 import Form from "../models/Form.js";
+import Image from "../models/Image.js";
 import Submission from "../models/Submission.js";
-import { forbidden } from "../lib/errors.js";
+import { badRequest, forbidden } from "../lib/errors.js";
+import { MAX_IMAGE_BYTES, MAX_IMAGES_PER_USER, detectImageType, pruneImages } from "../forms/images.js";
 import { checkFormId, loadOwnedForm } from "../middleware.js";
 import { formInputSchema, withQuestionIds } from "../forms/schemas.js";
 import { openAnswers } from "../forms/answers.js";
@@ -75,6 +77,7 @@ export default function formRoutes({ config }) {
   router.delete("/:id", owned, async (req, res) => {
     await Submission.deleteMany({ formId: req.form.IdPregunta });
     await req.form.deleteOne();
+    await pruneImages(req.user.email);
     req.log.info({ user: req.user.email, form: req.form.IdPregunta }, "Formulario eliminado");
     res.status(204).end();
   });
@@ -99,6 +102,28 @@ export default function formRoutes({ config }) {
     await req.form.save();
     res.json({ form: req.form.toApi() });
   });
+
+  // Sube una imagen (cuerpo binario, Content-Type image/*) para usarla en el formulario.
+  router.post(
+    "/:id/images",
+    owned,
+    express.raw({ type: "image/*", limit: MAX_IMAGE_BYTES }),
+    async (req, res) => {
+      const contentType = detectImageType(req.body);
+      if (!contentType) throw badRequest("Formato no permitido. Usa una imagen PNG, JPG, GIF o WebP de hasta 2 MB.");
+      if ((await Image.countDocuments({ owner: req.user.email })) >= MAX_IMAGES_PER_USER) {
+        throw badRequest("Alcanzaste el límite de imágenes. Borra formularios que ya no uses.");
+      }
+      const image = await Image.create({
+        _id: randomUUID(),
+        owner: req.user.email,
+        contentType,
+        size: req.body.length,
+        data: req.body,
+      });
+      res.status(201).json({ image: { id: image._id } });
+    },
+  );
 
   router.get("/:id/responses", owned, async (req, res) => {
     const submissions = await loadSubmissions(req.form);

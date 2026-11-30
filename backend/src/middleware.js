@@ -61,7 +61,10 @@ export function errorHandler(err, req, res, next) {
   if (err instanceof ZodError) {
     return res.status(400).json({ error: describeZodError(err) });
   }
-  if (err.type === "entity.parse.failed" || err.type === "entity.too.large") {
+  if (err.type === "entity.too.large") {
+    return res.status(413).json({ error: "El archivo es demasiado grande (máximo 2 MB por imagen)" });
+  }
+  if (err.type === "entity.parse.failed") {
     return res.status(err.status ?? 400).json({ error: "Cuerpo de la solicitud inválido" });
   }
   (req.log ?? logger).error({ err }, "Error no controlado");

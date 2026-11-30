@@ -16,7 +16,9 @@ test("encrypt/decrypt conserva el valor", () => {
 
 test("decrypt rechaza datos alterados u otra llave", () => {
   const token = encrypt("secreto", key);
-  const tampered = token.slice(0, -2) + (token.endsWith("A") ? "B" : "A") + token.slice(-1);
+  // Se altera un carácter intermedio: los últimos de un base64 pueden ser bits de relleno.
+  const i = token.length - 8;
+  const tampered = token.slice(0, i) + (token[i] === "A" ? "B" : "A") + token.slice(i + 1);
   assert.throws(() => decrypt(tampered, key));
   assert.throws(() => decrypt(token, randomBytes(32).toString("base64")));
 });
