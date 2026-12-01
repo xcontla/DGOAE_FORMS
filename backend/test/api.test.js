@@ -251,6 +251,19 @@ describe("administración", () => {
     await admin.post("/admin/allowed-emails").set("X-Requested-With", "t").send({ email: "Nuevo@Gmail.com" }).expect(201);
     const list = await admin.get("/admin/allowed-emails").expect(200);
     assert.deepEqual(list.body.items.map((i) => i.email), ["nuevo@gmail.com"]);
+    assert.equal(list.body.items[0].addedBy, "admin@unam.mx");
+    assert.ok(list.body.domains.includes("unam.mx"));
+    assert.ok(list.body.admins.includes("admin@unam.mx"));
     await admin.delete("/admin/allowed-emails/nuevo@gmail.com").set("X-Requested-With", "t").expect(204);
+  });
+
+  test("no se agregan correos institucionales: ya tienen acceso", async () => {
+    const admin = await login("admin@unam.mx");
+    const res = await admin
+      .post("/admin/allowed-emails")
+      .set("X-Requested-With", "t")
+      .send({ email: "alguien@comunidad.unam.mx" })
+      .expect(400);
+    assert.match(res.body.error, /institucional/);
   });
 });

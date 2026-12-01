@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { Box, Button, Stack, TextField, Typography } from "@mui/material";
+import { useSearchParams } from "react-router";
+import { Alert, Box, Button, Stack, TextField, Typography } from "@mui/material";
 import LoginIcon from "@mui/icons-material/Login";
 import { TEST_USERS, devLoginUrl } from "./devLogin.js";
 
 /** Reemplaza el botón de Auth0 en el entorno local: entra con un usuario de prueba. */
 export default function DevLogin() {
   const [email, setEmail] = useState("");
+  const denied = useSearchParams()[0].get("acceso") === "denegado";
   const enter = (e) => {
     e.preventDefault();
     if (email.trim()) window.location.assign(devLoginUrl(email));
@@ -14,6 +16,11 @@ export default function DevLogin() {
   return (
     <Stack spacing={2} sx={{ width: "100%", maxWidth: 420 }}>
       <Typography sx={{ fontWeight: 600, textAlign: "center" }}>Entorno de prueba: elige un usuario</Typography>
+      {denied && (
+        <Alert severity="error">
+          Ese correo no tiene acceso. Entra como administrador (demo@unam.mx) y agrégalo en «Usuarios y acceso».
+        </Alert>
+      )}
       <Stack spacing={1}>
         {TEST_USERS.map((u) => (
           <Button

@@ -1,6 +1,7 @@
 import { Link as RouterLink } from "react-router";
-import { AppBar, Avatar, Box, Button, Stack, Toolbar, Tooltip, Typography } from "@mui/material";
+import { AppBar, Avatar, Box, Button, IconButton, Stack, Toolbar, Tooltip, Typography } from "@mui/material";
 import LogoutIcon from "@mui/icons-material/Logout";
+import ManageAccountsIcon from "@mui/icons-material/ManageAccountsOutlined";
 import { useSession } from "../auth/SessionProvider.jsx";
 import { images } from "../lib/assets.js";
 
@@ -29,6 +30,13 @@ export default function AppHeader({ children, actions }) {
 
         <Stack direction="row" spacing={1} sx={{ alignItems: "center" }}>
           {actions}
+          {user?.admin && (
+            <Tooltip title="Usuarios y acceso">
+              <IconButton component={RouterLink} to="/admin/usuarios" aria-label="Usuarios y acceso">
+                <ManageAccountsIcon />
+              </IconButton>
+            </Tooltip>
+          )}
           <Button variant="contained" color="error" startIcon={<LogoutIcon />} onClick={logout}>
             Cerrar Sesión
           </Button>

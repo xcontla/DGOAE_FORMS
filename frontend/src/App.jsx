@@ -16,6 +16,7 @@ const Home = lazy(() => import("./pages/Home.jsx"));
 const FormEditor = lazy(() => import("./pages/FormEditor.jsx"));
 const Preview = lazy(() => import("./pages/Preview.jsx"));
 const Saved = lazy(() => import("./pages/Saved.jsx"));
+const AllowedEmails = lazy(() => import("./pages/AllowedEmails.jsx"));
 
 function Private({ children }) {
   const { user, loading } = useSession();
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="/form/:id" element={<Private><FormEditor /></Private>} />
         <Route path="/viewresponse/:id" element={<Private><Preview /></Private>} />
         <Route path="/saveform/:id" element={<Private><Saved /></Private>} />
+        <Route path="/admin/usuarios" element={<Private><AllowedEmails /></Private>} />
 
         <Route path="*" element={<NotFound />} />
       </Routes>

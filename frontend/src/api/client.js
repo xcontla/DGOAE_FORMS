@@ -78,3 +78,10 @@ export const authApi = {
   me: () => api("/auth/me"),
   logout: () => api("/auth/logout", { method: "POST" }),
 };
+
+/** Solo administradores (ADMIN_EMAILS en el backend). */
+export const adminApi = {
+  allowedEmails: () => api("/admin/allowed-emails"),
+  allow: (email, note) => api("/admin/allowed-emails", { method: "POST", body: { email, note } }),
+  revoke: (email) => api(`/admin/allowed-emails/${encodeURIComponent(email)}`, { method: "DELETE" }),
+};

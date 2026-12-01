@@ -14,7 +14,7 @@ npm test                    # usa un MongoDB 6.0.6 en memoria
 ## Seguridad
 
 - **Inicio de sesión:** el frontend entra con Auth0 y envía el ID token a `POST /auth/session`. El backend verifica la firma con las llaves públicas de Auth0 (además del emisor, la audiencia y la vigencia) y crea su propia sesión en una cookie `httpOnly`. Para cambiar de proveedor solo hay que reemplazar `src/auth/providers.js`.
-- **Acceso:** entran los correos de `ALLOWED_EMAIL_DOMAINS`, incluidos subdominios (`@unam.mx`, `@comunidad.unam.mx`, …), y los de la lista de permitidos (`npm run allowlist`, o `/admin/allowed-emails` para quienes estén en `ADMIN_EMAILS`).
+- **Acceso:** entran los correos de `ALLOWED_EMAIL_DOMAINS`, incluidos subdominios (`@unam.mx`, `@comunidad.unam.mx`, …), y los de la lista de permitidos (pantalla «Usuarios y acceso» en la app, o `npm run allowlist` en el servidor). Solo quienes estén en `ADMIN_EMAILS` pueden administrarla; ese rol se define en el `.env`.
 - **Dueños:** cada operación sobre un formulario verifica que pertenezca al usuario en sesión.
 - **Cifrado:** si el formulario está cifrado, el servidor cifra las respuestas con AES-256-GCM (`ENCRYPTION_KEY`). La llave nunca llega al navegador.
 - **reCAPTCHA:** se verifica en el servidor al recibir cada respuesta.
