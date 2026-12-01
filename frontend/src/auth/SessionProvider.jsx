@@ -1,6 +1,7 @@
 import { createContext, use, useCallback, useEffect, useMemo, useState } from "react";
 import { useAuth0 } from "@auth0/auth0-react";
 import { authApi } from "../api/client.js";
+import { DEV_LOGIN } from "./devLogin.js";
 
 const SessionContext = createContext(null);
 
@@ -60,6 +61,8 @@ export function SessionProvider({ children }) {
   const logout = useCallback(async () => {
     await authApi.logout().catch(() => {});
     setUser(null);
+    // En el entorno de prueba no hay Auth0 al cual avisar.
+    if (DEV_LOGIN) return window.location.assign(import.meta.env.BASE_URL);
     auth0Logout({ logoutParams: { returnTo: window.location.origin + import.meta.env.BASE_URL } });
   }, [auth0Logout]);
 

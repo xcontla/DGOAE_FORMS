@@ -12,7 +12,15 @@ npm run dev                  # http://localhost:3001/dgoaeforms/
 
 Vite reenvía `/apiforms` al backend en `127.0.0.1:9000`.
 
-Para probar sin Auth0 ni base de datos, arranca el entorno local del backend (`npm run sandbox` en `backend/`) y entra con `http://localhost:3001/apiforms/dev/login?email=demo@unam.mx`.
+Para probar sin Auth0 ni base de datos, arranca el entorno local del backend (`npm run sandbox` en `backend/`) y pon esto en `.env.local`:
+
+```bash
+VITE_AUTH0_DOMAIN=sandbox.invalid
+VITE_AUTH0_CLIENT_ID=sandbox
+VITE_DEV_LOGIN=true
+```
+
+Así, en la página de inicio, el botón de Auth0 se reemplaza por una lista de usuarios de prueba (`demo@unam.mx` es administrador y tiene formularios de ejemplo). El login de prueba solo existe con `npm run dev`: el build de producción no lo incluye.
 
 ```bash
 npm test        # Vitest

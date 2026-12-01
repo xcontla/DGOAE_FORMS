@@ -19,7 +19,7 @@ cd backend && npm install && npm run sandbox
 cd frontend && npm install && npm run dev
 ```
 
-Después abre `http://localhost:3001/apiforms/dev/login?email=demo@unam.mx`.
+Con `VITE_DEV_LOGIN=true` en `frontend/.env.local` (ver frontend/README.md), abre `http://localhost:3001/dgoaeforms/` y elige un usuario de prueba.
 
 ## Pasar a producción
 

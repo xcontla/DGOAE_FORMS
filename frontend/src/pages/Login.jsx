@@ -4,6 +4,8 @@ import { Alert, Box, Button, Container, Paper, Stack, TextField, Typography } fr
 import LoginIcon from "@mui/icons-material/Login";
 import SearchIcon from "@mui/icons-material/Search";
 import { useSession } from "../auth/SessionProvider.jsx";
+import DevLogin from "../auth/DevLogin.jsx";
+import { DEV_LOGIN } from "../auth/devLogin.js";
 import PrivacyNotice from "../components/PrivacyNotice.jsx";
 import Footer from "../components/Footer.jsx";
 import { usePageTitle } from "../hooks/usePageTitle.js";
@@ -95,10 +97,16 @@ export default function Login() {
 
           <Stack direction={{ xs: "column", md: "row" }} spacing={3}>
             <Paper sx={boxSx}>
-              <Typography sx={{ fontWeight: 600 }}>¿Creas formularios? Entra con tu cuenta</Typography>
-              <Button variant="contained" size="large" startIcon={<LoginIcon />} onClick={login}>
-                Iniciar Sesión
-              </Button>
+              {DEV_LOGIN ? (
+                <DevLogin />
+              ) : (
+                <>
+                  <Typography sx={{ fontWeight: 600 }}>¿Creas formularios? Entra con tu cuenta</Typography>
+                  <Button variant="contained" size="large" startIcon={<LoginIcon />} onClick={login}>
+                    Iniciar Sesión
+                  </Button>
+                </>
+              )}
             </Paper>
             <Paper component="form" onSubmit={search} sx={boxSx}>
               <TextField

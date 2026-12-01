@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_URL ?? "/apiforms";
+export const API_URL = import.meta.env.VITE_API_URL ?? "/apiforms";
 
 export class ApiError extends Error {
   constructor(status, message) {
