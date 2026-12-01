@@ -1,21 +1,37 @@
 /**
- * Entorno local de prueba: API con MongoDB en memoria, datos de ejemplo e
- * inicio de sesión de desarrollo (sin Auth0). Nunca usar en producción.
+ * Entorno local de prueba: API con MongoDB en memoria y datos de ejemplo.
+ * Nunca usar en producción.
  *
- *   npm run sandbox
- *   # en otra terminal: cd ../frontend && npm run dev
- *   # abrir http://localhost:3001/apiforms/dev/login?email=demo@unam.mx
+ *   npm run sandbox          # login de prueba: eliges un usuario, sin contraseña
+ *   npm run sandbox:auth0    # login real con Auth0 (usuario y contraseña)
+ *
+ * Para el modo Auth0, crea backend/.env.sandbox con AUTH0_DOMAIN y
+ * AUTH0_CLIENT_ID de tu aplicación de Auth0 (y opcionalmente ADMIN_EMAILS,
+ * ALLOWED_EMAIL_DOMAINS, REQUIRE_EMAIL_VERIFIED). En ese modo /dev/login no
+ * existe: se entra igual que en producción.
+ *
+ * En otra terminal: cd ../frontend && npm run dev   (o npm run dev:auth0)
  */
+import { existsSync } from "node:fs";
 import { randomBytes, randomUUID } from "node:crypto";
+
+const REAL_AUTH0 = process.argv.includes("--auth0");
+if (REAL_AUTH0) {
+  const envFile = new URL("../.env.sandbox", import.meta.url);
+  if (!existsSync(envFile)) {
+    console.error("Falta backend/.env.sandbox con AUTH0_DOMAIN y AUTH0_CLIENT_ID (ver backend/.env.sandbox.example).");
+    process.exit(1);
+  }
+  process.loadEnvFile(envFile);
+}
 
 Object.assign(process.env, {
   NODE_ENV: "test", // no carga .env ni exige reCAPTCHA
   MONGO_URI: "memory",
-  AUTH0_DOMAIN: "sandbox.invalid",
-  AUTH0_CLIENT_ID: "sandbox",
   SESSION_SECRET: randomBytes(32).toString("hex"),
   ENCRYPTION_KEY: randomBytes(32).toString("base64"),
-  ADMIN_EMAILS: "demo@unam.mx",
+  ADMIN_EMAILS: process.env.ADMIN_EMAILS || "demo@unam.mx",
+  ...(!REAL_AUTH0 && { AUTH0_DOMAIN: "sandbox.invalid", AUTH0_CLIENT_ID: "sandbox" }),
 });
 
 const { MongoMemoryServer } = await import("mongodb-memory-server");
@@ -28,6 +44,7 @@ const { default: Form } = await import("../src/models/Form.js");
 const { default: Submission } = await import("../src/models/Submission.js");
 const { sealAnswers } = await import("../src/forms/answers.js");
 const { isEmailAllowed } = await import("../src/auth/access.js");
+const { auth0Verifier } = await import("../src/auth/providers.js");
 
 const mongo = await MongoMemoryServer.create();
 await mongoose.connect(mongo.getUri());
@@ -211,23 +228,33 @@ await Form.create({
   ],
 });
 
-const app = createApp({ config, verifyIdToken: () => Promise.reject(new Error("Sin Auth0 en sandbox")), verifyCaptcha: null });
+const verifyIdToken = REAL_AUTH0
+  ? auth0Verifier({ domain: config.AUTH0_DOMAIN, clientId: config.AUTH0_CLIENT_ID })
+  : () => Promise.reject(new Error("Sin Auth0 en sandbox"));
+const app = createApp({ config, verifyIdToken, verifyCaptcha: null });
 const sessions = sessionManager({ secret: config.SESSION_SECRET, hours: 8, secure: false });
 
 // Inicio de sesión de desarrollo, antes de las rutas de la app.
 const sandbox = express();
-sandbox.get("/dev/login", async (req, res) => {
-  const email = String(req.query.email ?? "demo@unam.mx").trim().toLowerCase();
-  // Mismas reglas que el inicio de sesión real: dominio institucional o lista de permitidos.
-  if (!(await isEmailAllowed(email, config.ALLOWED_EMAIL_DOMAINS))) return res.redirect("/dgoaeforms/?acceso=denegado");
-  await sessions.issue(res, { email, name: email.split("@")[0] });
-  res.redirect("/dgoaeforms/");
-});
+if (!REAL_AUTH0) {
+  sandbox.get("/dev/login", async (req, res) => {
+    const email = String(req.query.email ?? "demo@unam.mx").trim().toLowerCase();
+    // Mismas reglas que el inicio de sesión real: dominio institucional o lista de permitidos.
+    if (!(await isEmailAllowed(email, config.ALLOWED_EMAIL_DOMAINS))) return res.redirect("/dgoaeforms/?acceso=denegado");
+    await sessions.issue(res, { email, name: email.split("@")[0] });
+    res.redirect("/dgoaeforms/");
+  });
+}
 sandbox.use(app);
 
 sandbox.listen(config.PORT, "127.0.0.1", () => {
   console.log(`Sandbox en http://127.0.0.1:${config.PORT}`);
   console.log(`Formulario público: http://localhost:3001/dgoaeforms/responseform/${form.publicId}`);
   console.log("Con secciones: http://localhost:3001/dgoaeforms/responseform/demo-secciones");
-  console.log("Entrar: http://localhost:3001/apiforms/dev/login?email=demo@unam.mx");
+  if (REAL_AUTH0) {
+    console.log(`Login con Auth0 (${config.AUTH0_DOMAIN}). Administradores: ${config.ADMIN_EMAILS.join(", ")}`);
+    console.log("Entrar: http://localhost:3001/dgoaeforms/  (frontend con npm run dev:auth0)");
+  } else {
+    console.log("Entrar: http://localhost:3001/dgoaeforms/  (elige un usuario de prueba)");
+  }
 });

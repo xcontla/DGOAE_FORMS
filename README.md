@@ -21,6 +21,8 @@ cd frontend && npm install && npm run dev
 
 Con `VITE_DEV_LOGIN=true` en `frontend/.env.local` (ver frontend/README.md), abre `http://localhost:3001/dgoaeforms/` y elige un usuario de prueba.
 
+Para probar con el login real de Auth0 (usuario y contraseña) usa `npm run sandbox:auth0` y `npm run dev:auth0`; ver frontend/README.md.
+
 ## Pasar a producción
 
 1. Instala Node 24 en el servidor (puede convivir con otras versiones usando nvm).

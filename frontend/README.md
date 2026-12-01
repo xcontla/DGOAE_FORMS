@@ -22,6 +22,15 @@ VITE_DEV_LOGIN=true
 
 Así, en la página de inicio, el botón de Auth0 se reemplaza por una lista de usuarios de prueba (`demo@unam.mx` es administrador y tiene formularios de ejemplo). El login de prueba solo existe con `npm run dev`: el build de producción no lo incluye.
 
+### Probar el login real de Auth0 en local
+
+1. En Auth0, en la aplicación, agrega `http://localhost:3001/dgoaeforms/` a **Allowed Callback URLs**, **Allowed Logout URLs** y **Allowed Web Origins**.
+2. Crea `frontend/.env.auth0.local` con `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID` y `VITE_DEV_LOGIN=false`.
+3. Crea `backend/.env.sandbox` a partir de `backend/.env.sandbox.example` con el mismo dominio y Client ID.
+4. Arranca `npm run sandbox:auth0` en `backend/` y `npm run dev:auth0` aquí.
+
+En este modo no hay usuarios de prueba: se entra con usuario y contraseña de Auth0, igual que en producción.
+
 ```bash
 npm test        # Vitest
 npm run lint    # ESLint
