@@ -1,7 +1,7 @@
 # Fragmento para el bloque `server { ... }` de dgoae.digitaloe.unam.mx.
 # Nginx sirve el frontend ya compilado y pasa /apiforms/ al backend en Node.
 
-# Frontend (resultado de `npm run build` en dgoae_forms/, copiado a esta ruta).
+# Frontend (resultado de `npm run build` en frontend/: el contenido de frontend/dist/ copiado a esta ruta).
 location /dgoaeforms/ {
     alias /var/www/dgoaeforms/;
     try_files $uri $uri/ /dgoaeforms/index.html;

@@ -75,7 +75,12 @@ export default function Home() {
               listStyle: "none",
               p: 0,
               m: 0,
-              gridTemplateColumns: { xs: "repeat(2, 1fr)", md: "repeat(3, 1fr)", lg: "repeat(4, 1fr)" },
+              // minmax(0, 1fr): sin esto, un nombre largo ensancha la tarjeta y aparece scroll horizontal.
+              gridTemplateColumns: {
+                xs: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(3, minmax(0, 1fr))",
+                lg: "repeat(4, minmax(0, 1fr))",
+              },
             }}
           >
             {forms?.map((form, i) => (
