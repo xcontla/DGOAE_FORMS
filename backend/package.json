@@ -15,7 +15,8 @@
     "migrate": "node scripts/migrate-v2.js",
     "allowlist": "node scripts/allowlist.js",
     "genkey": "node -e \"console.log(require('node:crypto').randomBytes(32).toString('base64'))\"",
-    "sandbox": "node scripts/sandbox.js"
+    "sandbox": "node scripts/sandbox.js",
+    "sandbox:auth0": "node scripts/sandbox.js --auth0"
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
