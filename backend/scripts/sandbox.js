@@ -27,6 +27,7 @@ const { sessionManager } = await import("../src/auth/session.js");
 const { default: Form } = await import("../src/models/Form.js");
 const { default: Submission } = await import("../src/models/Submission.js");
 const { sealAnswers } = await import("../src/forms/answers.js");
+const { isEmailAllowed } = await import("../src/auth/access.js");
 
 const mongo = await MongoMemoryServer.create();
 await mongoose.connect(mongo.getUri());
@@ -216,7 +217,9 @@ const sessions = sessionManager({ secret: config.SESSION_SECRET, hours: 8, secur
 // Inicio de sesión de desarrollo, antes de las rutas de la app.
 const sandbox = express();
 sandbox.get("/dev/login", async (req, res) => {
-  const email = String(req.query.email ?? "demo@unam.mx").toLowerCase();
+  const email = String(req.query.email ?? "demo@unam.mx").trim().toLowerCase();
+  // Mismas reglas que el inicio de sesión real: dominio institucional o lista de permitidos.
+  if (!(await isEmailAllowed(email, config.ALLOWED_EMAIL_DOMAINS))) return res.redirect("/dgoaeforms/?acceso=denegado");
   await sessions.issue(res, { email, name: email.split("@")[0] });
   res.redirect("/dgoaeforms/");
 });

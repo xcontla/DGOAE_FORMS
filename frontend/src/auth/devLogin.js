@@ -11,6 +11,7 @@ export const TEST_USERS = [
   { email: "demo@unam.mx", description: "Administrador, con formularios de ejemplo" },
   { email: "profesor@unam.mx", description: "Cuenta vacía" },
   { email: "alumno@comunidad.unam.mx", description: "Cuenta vacía" },
+  { email: "externo@gmail.com", description: "Externo: entra solo si un administrador lo agrega" },
 ];
 
 export const devLoginUrl = (email) => `${API_URL}/dev/login?email=${encodeURIComponent(email.trim())}`;

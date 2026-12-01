@@ -40,7 +40,7 @@ export function createApp({ config, verifyIdToken, verifyCaptcha }) {
   app.use("/auth", authRoutes({ config, sessions, verifyIdToken }));
   app.use("/public", publicRoutes({ config, verifyCaptcha }));
   app.use("/forms", requireAuth(sessions), formRoutes({ config }));
-  app.use("/admin", requireAuth(sessions), requireAdmin(config.ADMIN_EMAILS), adminRoutes());
+  app.use("/admin", requireAuth(sessions), requireAdmin(config.ADMIN_EMAILS), adminRoutes({ config }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
